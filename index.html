@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Учим буквы. Аэропорт</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #e0ecf4;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        #airport-area {
+            position: relative;
+            flex: 1;
+            height: 100%;
+            background: #e0ecf4;
+            overflow: hidden;
+            width: 100%; 
+        }
+
+        #airport-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            preserveAspectRatio: none; 
+        }
+
+        .clock-html {
+            position: absolute;
+            left: 15%;
+            top: 12%;
+            width: 110px;
+            height: 110px;
+            background: #f8f9fa;
+            border: 4px solid #2c3e50;
+            border-radius: 50%;
+            z-index: 25;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .clock-number {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            font-size: 11px;
+            font-weight: bold;
+            color: #2c3e50;
+            font-family: 'Arial', sans-serif;
+            transform-origin: center center;
+        }
+
+        .clock-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 6px;
+            height: 6px;
+            background: #2c3e50;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 3;
+        }
+
+        .clock-hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 3px;
+        }
+
+        .clock-hand.hour {
+            width: 3px;
+            height: 28%;
+            background: #2c3e50;
+            animation: clock-spin 7200s linear infinite;
+        }
+        .clock-hand.min {
+            width: 2.5px;
+            height: 38%;
+            background: #2c3e50;
+            animation: clock-spin 600s linear infinite;
+        }
+        .clock-hand.sec {
+            width: 1.5px;
+            height: 42%;
+            background: #c0392b;
+            animation: clock-spin 10s linear infinite;
+        }
+
+        .clock-html.stopped .clock-hand {
+            animation-play-state: paused !important;
+        }
+
+        @keyframes clock-spin {
+            from { transform: translateX(-50%) rotate(0deg); }
+            to { transform: translateX(-50%) rotate(360deg); }
+        }
+
+        .clock-prompt-html {
+            position: absolute;
+            left: 15%;
+            top: 5%;
+            transform: translateX(calc(-50% + 10px));
+            color: #c0392b;
+            font-family: 'Arial', sans-serif;
+            font-size: 22px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 26;
+            white-space: nowrap;
+        }
+
+        #baggage-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        .baggage {
+            position: absolute;
+            width: 12vmin;
+            height: 12vmin;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10vmin;
+            cursor: grab;
+            pointer-events: auto;
+            transition: transform 0.3s ease, opacity 0.5s ease;
+            z-index: 70;
+        }
+
+        .baggage:active {
+            cursor: grabbing;
+            z-index: 1000 !important;
+            transform: scale(1.15);
+        }
+
+        .baggage-text {
+            position: absolute;
+            font-size: 4.2vmin;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 2px 2px 2px #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+            pointer-events: none;
+            top: 58%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            max-width: 95%;
+            overflow: hidden;
+        }
+
+        .page-label {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 3px;
+            color: #1a5276;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 6px 14px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            z-index: 200;
+        }
+
+        #target-display {
+            position: absolute;
+            left: 68%; 
+            top: 28%; 
+            width: 22%; 
+            text-align: center;
+            color: #ffeb3b;
+            font-family: 'Courier New', monospace;
+            font-size: 60px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px #000;
+            z-index: 50;
+            line-height: 1;
+            word-break: break-word;
+            overflow: hidden;
+            white-space: nowrap;
+            letter-spacing: 8px;
+        }
+
+        #drop-zone {
+            position: absolute;
+            left: 30%;
+            top: 55%;
+            width: 40%;
+            height: 25%;
+            z-index: 40;
+        }
+
+        #error-message {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffcccc;
+            color: #cc0000;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 24px;
+            border: 3px solid #cc0000;
+            display: none;
+            z-index: 500;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            animation: shake 0.5s;
+            text-align: center;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(-50%) translateX(0); }
+            25% { transform: translateX(-50%) translateX(-10px); }
+            75% { transform: translateX(-50%) translateX(10px); }
+        }
+
+        .action-btn {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #fff;
+            background: #27ae60;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #1e8449, 0 10px 10px rgba(0,0,0,0.2);
+            z-index: 300;
+            display: none;
+            transition: transform 0.1s;
+        }
+
+        .action-btn:active {
+            transform: translateX(-50%) translateY(5px);
+            box-shadow: 0 0 0 #1e8449, 0 5px 5px rgba(0,0,0,0.2);
+        }
+
+        .action-btn.next {
+            background: #2980b9;
+            box-shadow: 0 5px 0 #1f618d, 0 10px 10px rgba(0,0,0,0.2);
+        }
+
+        .action-btn.next:active {
+            box-shadow: 0 0 0 #1f618d, 0 5px 5px rgba(0,0,0,0.2);
+        }
+
+        .final-ui-left {
+            position: absolute;
+            left: calc(5% - 40px - 7px - 20px);
+            top: 55%;
+            width: 38%;
+            z-index: 150;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .final-ui-right {
+            position: absolute;
+            right: calc(5% - 90px);
+            top: 45%;
+            width: 38%;
+            z-index: 150;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .alphabet {
+            font-size: 32px;
+            font-weight: 900;
+            text-align: center;
+            line-height: 1.4;
+            margin-bottom: 20px;
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            color: #1a5276;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2px 8px;
+            max-width: 100%;
+            letter-spacing: 3px;
+        }
+
+        .alphabet .letter {
+            display: inline-block;
+        }
+
+        .alphabet .row-break {
+            flex-basis: 100%;
+            height: 0;
+        }
+
+        .result-text {
+            font-size: 26px;
+            font-weight: 900;
+            color: #c0392b;
+            text-align: center;
+            margin-bottom: 15px;
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            line-height: 1.4;
+            letter-spacing: 1px;
+            transform: translateX(-20px);
+        }
+
+        .poem {
+            font-size: 24px;
+            line-height: 1.6;
+            color: #1a3a6c;
+            font-weight: 900;
+            text-align: center;
+            background: transparent;
+            padding: 0;
+            border-radius: 0;
+            letter-spacing: 2px;
+        }
+
+        .poem .poem-line {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .poem-line.red {
+            color: #ff0000;
+        }
+
+        .heart {
+            position: absolute;
+            font-size: 32px;
+            pointer-events: none;
+            z-index: 110;
+            animation: floatUp linear infinite;
+            opacity: 0;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-80px) scale(1.2); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="airport-area">
+        <div class="page-label" id="page-label">Страница 1</div>
+        
+        <div class="clock-prompt-html" id="clock-prompt">Который час?</div>
+        <div class="clock-html" id="clock">
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(0deg) translateY(-40px) rotate(0deg);">12</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(30deg) translateY(-40px) rotate(-30deg);">1</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(60deg) translateY(-40px) rotate(-60deg);">2</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(90deg) translateY(-40px) rotate(-90deg);">3</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(120deg) translateY(-40px) rotate(-120deg);">4</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(150deg) translateY(-40px) rotate(-150deg);">5</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(180deg) translateY(-40px) rotate(-180deg);">6</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(210deg) translateY(-40px) rotate(-210deg);">7</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(240deg) translateY(-40px) rotate(-240deg);">8</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(270deg) translateY(-40px) rotate(-270deg);">9</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(300deg) translateY(-40px) rotate(-300deg);">10</div>
+            <div class="clock-number" style="transform: translate(-50%, -50%) rotate(330deg) translateY(-40px) rotate(-330deg);">11</div>
+            
+            <div class="clock-hand hour"></div>
+            <div class="clock-hand min"></div>
+            <div class="clock-hand sec"></div>
+            <div class="clock-center"></div>
+        </div>
+
+        <div id="target-display"></div>
+        
+        <div id="error-message">Ошибка. Попробуй еще раз!</div>
+
+        <svg id="airport-svg" viewBox="0 0 800 600" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#c8dce8"/>
+                    <stop offset="100%" stop-color="#a0c0d8"/>
+                </linearGradient>
+                <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#b8b8b8"/>
+                    <stop offset="100%" stop-color="#888"/>
+                </linearGradient>
+                <linearGradient id="beltGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2a2a2a"/>
+                    <stop offset="100%" stop-color="#0a0a0a"/>
+                </linearGradient>
+                <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#a8d8ea" stop-opacity="0.3"/>
+                    <stop offset="100%" stop-color="#5bb9d6" stop-opacity="0.15"/>
+                </linearGradient>
+                <clipPath id="boardClip">
+                    <rect x="550" y="100" width="180" height="120" />
+                </clipPath>
+            </defs>
+
+            <rect x="0" y="0" width="800" height="600" fill="#e0ecf4"/>
+            <rect x="0" y="0" width="800" height="235" fill="url(#wallGrad)"/>
+            <polygon points="0,600 800,600 800,235 0,235" fill="url(#floorGrad)"/>
+            <line x1="0" y1="235" x2="800" y2="235" stroke="#999" stroke-width="2"/>
+
+            <rect x="300" y="25" width="200" height="32" rx="16" fill="#1a5276"/>
+            <text x="400" y="47" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="13" font-weight="bold">✈ АЭРОПОРТ</text>
+
+            <text x="118" y="250" font-size="80">🪴</text>
+            <text x="164" y="250" font-size="80">🪴</text>
+
+            <text x="640" y="75" text-anchor="middle" font-size="70">✈️</text>
+
+            <g id="board-default" clip-path="url(#boardClip)">
+                <rect x="545" y="95" width="190" height="135" rx="10" fill="#1a1a2e" stroke="#333" stroke-width="4"/>
+                <text x="640" y="135" text-anchor="middle" fill="#0f0" font-family="monospace" font-size="27" font-weight="bold">РЕЙСЫ</text>
+                <line x1="560" y1="155" x2="720" y2="155" stroke="#0f0" stroke-width="1.5"/>
+            </g>
+
+            <g id="board-final" clip-path="url(#boardClip)" style="display:none;">
+                <rect x="545" y="95" width="190" height="135" rx="10" fill="#1a1a2e" stroke="#333" stroke-width="4"/>
+                <text x="640" y="138" text-anchor="middle" fill="#0f0" font-family="monospace" font-size="22" font-weight="bold">Поздравляем!</text>
+                <line x1="560" y1="155" x2="720" y2="155" stroke="#0f0" stroke-width="1.5"/>
+                <text x="640" y="185" text-anchor="middle" fill="#0f0" font-family="monospace" font-size="20" font-weight="bold">Багаж отправлен!</text>
+            </g>
+
+            <polygon points="280,600 320,235 340,235 300,600" fill="#888" stroke="#666" stroke-width="1"/>
+            <polygon points="520,600 480,235 460,235 500,600" fill="#888" stroke="#666" stroke-width="1"/>
+            <polygon points="320,235 480,235 520,600 280,600" fill="#e0e0e0" stroke="#bbb" stroke-width="1.5" opacity="0.95"/>
+            <polygon points="330,260 470,260 500,540 300,540" fill="#f0f0f0" stroke="#ccc" stroke-width="1"/>
+
+            <circle cx="360" cy="290" r="5" fill="#2ecc71"><animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/></circle>
+            <circle cx="380" cy="290" r="5" fill="#e74c3c"><animate attributeName="opacity" values="0.3;1;0.3" dur="2s" repeatCount="indefinite"/></circle>
+            <circle cx="400" cy="290" r="5" fill="#f39c12"/>
+
+            <polygon points="420,320 460,320 480,430 400,430" fill="#1a1a2e" stroke="#444" stroke-width="1"/>
+            <text x="430" y="375" fill="#0f0" font-family="monospace" font-size="8">SCAN</text>
+
+            <polygon points="300,600 340,235 460,235 500,600" fill="url(#beltGrad)"/>
+            <g opacity="0.4">
+                 <polygon points="302,560 498,560 496,535 304,535" fill="#555">
+                    <animate attributeName="points" values="302,560 498,560 496,535 304,535; 308,510 492,510 490,485 310,485; 314,460 486,460 484,435 316,435; 320,410 480,410 478,385 322,385; 326,360 474,360 472,335 328,335; 332,310 468,310 466,285 334,285; 338,260 462,260 460,240 340,240; 302,560 498,560 496,535 304,535" dur="3.5s" repeatCount="indefinite"/>
+                </polygon>
+            </g>
+
+            <polygon points="340,235 460,235 460,150 340,150" fill="#1a1a2e"/>
+            <polygon points="335,240 465,240 465,145 335,145" fill="none" stroke="#2c3e50" stroke-width="8"/>
+            <polygon points="340,235 460,235 460,150 340,150" fill="url(#glassGrad)" opacity="0.3"/>
+            <g>
+                <rect x="340" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="353" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="366" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="379" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="392" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="405" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="418" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="431" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+                <rect x="444" y="150" width="11" height="85" fill="#1a3a5c" stroke="#0f2a4a" stroke-width="1"/>
+            </g>
+
+            <rect x="300" y="70" width="200" height="50" rx="4" fill="#1a1a2e" stroke="#333" stroke-width="3"/>
+            <rect x="305" y="75" width="190" height="40" rx="2" fill="#0a0a1a"/>
+            <clipPath id="scrollClip"><rect x="305" y="75" width="190" height="40" rx="2"/></clipPath>
+            <g clip-path="url(#scrollClip)">
+                <text x="400" y="102" text-anchor="middle" fill="#ff3333" font-family="'Courier New', monospace" font-size="20" font-weight="bold" letter-spacing="2">
+                    <animate attributeName="x" values="500;-100" dur="6s" repeatCount="indefinite"/>
+                    ПРИЁМ БАГАЖА  ★  ПРИЁМ БАГАЖА  ★  ПРИЁМ БАГАЖА  ★
+                </text>
+            </g>
+
+            <g transform="translate(485, 260)">
+                <ellipse cx="-5" cy="55" rx="6" ry="3" fill="#111"/>
+                <ellipse cx="5" cy="55" rx="6" ry="3" fill="#111"/>
+                <rect x="-9" y="15" width="7" height="38" rx="2" fill="#2c3e50"/>
+                <rect x="2" y="15" width="7" height="38" rx="2" fill="#2c3e50"/>
+                <rect x="-12" y="-20" width="24" height="38" rx="4" fill="#f1c40f" stroke="#d4ac0d" stroke-width="1"/>
+                <path d="M -12,-10 Q -15,0 -10,10" stroke="#f5c6a0" stroke-width="6" stroke-linecap="round" fill="none"/>
+                <path d="M 12,-10 Q 15,0 10,10" stroke="#f5c6a0" stroke-width="6" stroke-linecap="round" fill="none"/>
+                <circle cx="0" cy="-32" r="10" fill="#f5c6a0"/>
+                <circle cx="-3" cy="-33" r="1.5" fill="#333"/>
+                <circle cx="3" cy="-33" r="1.5" fill="#333"/>
+                <path d="M -3,-28 Q 0,-26 3,-28" stroke="#333" fill="none" stroke-width="1.5"/>
+                <text x="0" y="-34" text-anchor="middle" font-size="18" style="filter: hue-rotate(0deg);">🧢</text>
+            </g>
+
+            <g id="passenger-blue" class="character">
+                <g transform="translate(100, 350)">
+                    <ellipse cx="-4" cy="64" rx="5" ry="3" fill="#111"/>
+                    <ellipse cx="4" cy="64" rx="5" ry="3" fill="#111"/>
+                    <rect x="-8" y="20" width="7" height="42" rx="2" fill="#34495e"/>
+                    <rect x="1" y="20" width="7" height="42" rx="2" fill="#34495e"/>
+                    <rect x="-12" y="-18" width="24" height="40" rx="4" fill="#2980b9" stroke="#1f618d" stroke-width="1"/>
+                    <path d="M -11,-8 Q -14,2 -9,12" stroke="#f5c6a0" stroke-width="6" stroke-linecap="round" fill="none"/>
+                    <path d="M 11,-8 Q 14,2 9,12" stroke="#f5c6a0" stroke-width="6" stroke-linecap="round" fill="none"/>
+                    <circle cx="0" cy="-32" r="10" fill="#f5c6a0"/>
+                    <circle cx="-3" cy="-33" r="1.5" fill="#333"/>
+                    <circle cx="3" cy="-33" r="1.5" fill="#333"/>
+                    <path d="M -3,-28 Q 0,-26 3,-28" stroke="#333" fill="none" stroke-width="1.5"/>
+                    <text x="0" y="-34" text-anchor="middle" font-size="18" style="filter: hue-rotate(200deg);">🧢</text>
+                </g>
+            </g>
+
+            <g id="passenger-green" class="character">
+                <g transform="translate(35, 300)">
+                    <ellipse cx="-3" cy="58" rx="5" ry="3" fill="#111"/>
+                    <ellipse cx="3" cy="58" rx="5" ry="3" fill="#111"/>
+                    <rect x="-7" y="18" width="6" height="38" rx="2" fill="#2c3e50"/>
+                    <rect x="1" y="18" width="6" height="38" rx="2" fill="#2c3e50"/>
+                    <rect x="-11" y="-17" width="22" height="37" rx="4" fill="#27ae60" stroke="#1e8449" stroke-width="1"/>
+                    <path d="M -10,-7 Q -13,1 -8,10" stroke="#f5c6a0" stroke-width="5" stroke-linecap="round" fill="none"/>
+                    <path d="M 10,-7 Q 13,1 8,10" stroke="#f5c6a0" stroke-width="5" stroke-linecap="round" fill="none"/>
+                    <circle cx="0" cy="-30" r="9" fill="#f5c6a0"/>
+                    <circle cx="-3" cy="-31" r="1.3" fill="#333"/>
+                    <circle cx="3" cy="-31" r="1.3" fill="#333"/>
+                    <path d="M -2.5,-27 Q 0,-25 2.5,-27" stroke="#333" fill="none" stroke-width="1.2"/>
+                    <text x="0" y="-31" text-anchor="middle" font-size="16" style="filter: hue-rotate(100deg);">🧢</text>
+                </g>
+            </g>
+
+            <rect x="260" y="405" width="8" height="80" fill="#bdc3c7" stroke="#95a5a6"/>
+            <ellipse cx="264" cy="405" rx="7" ry="3" fill="#e74c3c"/>
+            <rect x="260" y="425" width="50" height="3" fill="#e74c3c"/>
+            <rect x="260" y="440" width="50" height="3" fill="#e74c3c"/>
+
+            <rect x="540" y="405" width="8" height="80" fill="#bdc3c7" stroke="#95a5a6"/>
+            <ellipse cx="544" cy="405" rx="7" ry="3" fill="#e74c3c"/>
+            <rect x="490" y="425" width="50" height="3" fill="#e74c3c"/>
+            <rect x="490" y="440" width="50" height="3" fill="#e74c3c"/>
+        </svg>
+
+        <div id="baggage-container"></div>
+        <div id="drop-zone"></div>
+
+        <button id="btn-collected" class="action-btn">Багаж собран</button>
+        <button id="btn-next" class="action-btn next">Далее</button>
+
+        <div class="final-ui-left" id="final-left">
+            <div class="alphabet" id="alphabet-display"></div>
+            <div class="result-text" id="result-display"></div>
+        </div>
+
+        <div class="final-ui-right" id="final-right">
+            <div class="poem" id="poem-display"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const pagesData = [
+        { id: 1, targets: ["И", "и"], left: ["И", "А", "О", "У", "а", "и", "у", "О", "И", "У"], right: ["О", "И", "а", "У", "А", "и", "у", "о", "а", "и"] },
+        { id: 2, targets: ["А", "а"], left: ["И", "А", "О", "У", "а", "и", "у", "О", "А", "У"], right: ["О", "И", "а", "У", "А", "и", "у", "о", "а", "и"] },
+        { id: 3, targets: ["У", "у"], left: ["у", "А", "О", "У", "а", "и", "у", "О", "И", "У"], right: ["У", "И", "а", "У", "А", "и", "у", "о", "а", "О"] },
+        { id: 4, targets: ["О", "о"], left: ["о", "А", "О", "У", "а", "и", "у", "О", "И", "о"], right: ["О", "И", "а", "У", "А", "и", "у", "о", "а", "О"] },
+        { id: 5, targets: ["АИ", "аи", "аИ", "Аи"], left: ["ИА", "АИ", "Ои", "УА", "аи", "оа", "уА", "АИ", "ИО", "аи"], right: ["аи", "УА", "АИ", "ои", "аи", "УИ", "АУ", "оа", "АИ", "ио"] },
+        { id: 6, targets: ["УА", "уа", "уА", "Уа"], left: ["УА", "Ау", "уа", "УА", "ао", "ОА", "уА", "Аа", "ОИ", "Уа"], right: ["ОА", "Уа", "Аа", "ау", "аи", "уА", "АУ", "Уа", "Ау", "УА"] },
+        { id: 7, targets: ["иу", "ИУ", "иУ", "Иу"], left: ["ИА", "иУ", "Ои", "ИУ", "ау", "иУ", "уА", "Иу", "ИО", "АА"], right: ["ИИ", "иУ", "иу", "ои", "аи", "Иу", "ОО", "аа", "иу", "ИУ"] },
+        { id: 8, targets: ["ао", "АО", "аО", "Ао"], left: ["АО", "оА", "аО", "УА", "УИ", "Ао", "ИА", "ао", "ИИ", "аО"], right: ["аО", "Уу", "Аа", "АО", "Уа", "Ао", "АУ", "ао", "Иу", "оа"] },
+        { id: 9, targets: ["ОУ", "оу", "оУ", "Оу"], left: ["ИА", "ОУ", "Оу", "Иа", "АА", "Оу", "ОУ", "АИ", "Иа", "Оу"], right: ["оу", "УА", "ОУ", "Уо", "аи", "оУ", "АУ", "оу", "АИ", "Оу"] }
+    ];
+
+    let currentPage = 0;
+    let totalErrors = 0;
+    let pageHasError = false;
+    let isDragging = false;
+    let draggedElement = null;
+    let startX, startY, initialLeft, initialTop;
+    let audioContext = null;
+    
+    let collectedTargetsCount = 0;
+    let totalTargetsOnPage = 0;
+
+    const emojis = ["📦", "📦", "🧳", "🧳", "🧳", "🧳", "🎒", "🎒", "🎒", "🎒"];
+
+    const leftPositions = [
+        {x: 22, y: 43.7}, {x: 8, y: 50.7}, {x: 25, y: 51.2}, 
+        {x: 15, y: 58.7}, {x: 28, y: 63.7}, {x: 8, y: 68.7}, 
+        {x: 22, y: 74.7}, {x: 8, y: 80.7}, {x: 28, y: 82.7}, 
+        {x: 15, y: 88.7}
+    ];
+
+    const rightPositions = [
+        {x: 72, y: 35}, {x: 88, y: 41}, {x: 72, y: 48}, 
+        {x: 88, y: 53}, {x: 72, y: 61}, {x: 88, y: 67}, 
+        {x: 72, y: 73}, {x: 88, y: 79}, {x: 72, y: 83}, 
+        {x: 88, y: 87}
+    ];
+
+    const baggageColorFilters = [
+        "hue-rotate(0deg) saturate(1.6)", "hue-rotate(35deg) saturate(1.7)",
+        "hue-rotate(80deg) saturate(1.8)", "hue-rotate(130deg) saturate(1.8)",
+        "hue-rotate(180deg) saturate(1.8)", "hue-rotate(220deg) saturate(1.9)",
+        "hue-rotate(270deg) saturate(1.8)", "hue-rotate(310deg) saturate(1.9)",
+        "hue-rotate(150deg) saturate(2)", "hue-rotate(45deg) saturate(2)"
+    ];
+
+    function initAudio() {
+        if (!audioContext) {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            } catch(e) { console.log('Audio not supported'); }
+        }
+    }
+
+    function playWinSound() {
+        if (!audioContext) initAudio();
+        if (!audioContext) return;
+        const now = audioContext.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        const durations = [0.1, 0.1, 0.1, 0.4];
+
+        notes.forEach((freq, i) => {
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+            const startTime = now + i * 0.1;
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.start(startTime);
+            gain.gain.setValueAtTime(0.3, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, startTime + durations[i]);
+            osc.stop(startTime + durations[i]);
+        });
+    }
+
+    function generateAlphabet() {
+        const letters = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".split('');
+        const colors = ["#e74c3c", "#e67e22", "#f1c40f", "#2ecc71", "#1abc9c", "#3498db", "#9b59b6", "#e84393"];
+        const container = document.getElementById('alphabet-display');
+        container.innerHTML = '';
+
+        letters.forEach((letter, index) => {
+            if (index === 8 || index === 16 || index === 24) {
+                const br = document.createElement('span');
+                br.className = 'row-break';
+                container.appendChild(br);
+            }
+            const span = document.createElement('span');
+            span.className = 'letter';
+            span.textContent = letter;
+            span.style.color = colors[index % colors.length];
+            container.appendChild(span);
+        });
+    }
+
+    function createHearts() {
+        const container = document.getElementById('airport-area');
+        const oldHearts = container.querySelectorAll('.heart');
+        oldHearts.forEach(h => h.remove());
+
+        const hearts = ['❤', '💚', '🩶', '🩵', '🤎', '💛', '💙', '💜', '♥️'];
+        const areaWidth = container.offsetWidth;
+
+        for (let i = 0; i < 40; i++) {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.style.left = (Math.random() * (areaWidth - 50) + 10) + 'px'; 
+            heart.style.top = '0px';
+            heart.style.animationDuration = (Math.random() * 3 + 3) + 's';
+            heart.style.animationDelay = (Math.random() * 5) + 's';
+            container.appendChild(heart);
+        }
+    }
+
+    function loadPage(pageIndex) {
+        if (pageIndex >= 9) {
+            showFinalPage();
+            return;
+        }
+
+        document.getElementById('passenger-blue').style.display = 'block';
+        document.getElementById('passenger-green').style.display = 'block';
+
+        document.getElementById('board-default').style.display = 'block';
+        document.getElementById('board-final').style.display = 'none';
+
+        const data = pagesData[pageIndex];
+        document.getElementById('page-label').textContent = `Страница ${data.id}`;
+
+        const targetDisplay = document.getElementById('target-display');
+        targetDisplay.textContent = data.targets.join(' ');
+        
+        if (pageIndex >= 4) {
+            targetDisplay.style.fontSize = "42px";
+            targetDisplay.style.top = "28%";
+        } else {
+            targetDisplay.style.fontSize = "64px";
+            targetDisplay.style.top = "28%";
+        }
+
+        document.getElementById('error-message').style.display = 'none';
+        document.getElementById('btn-collected').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'none';
+        
+        document.getElementById('final-left').style.display = 'none';
+        document.getElementById('final-right').style.display = 'none';
+
+        const oldHearts = document.querySelectorAll('.heart');
+        oldHearts.forEach(h => h.remove());
+
+        const container = document.getElementById('baggage-container');
+        container.innerHTML = '';
+        pageHasError = false;
+        
+        collectedTargetsCount = 0;
+        totalTargetsOnPage = [...data.left, ...data.right].filter(item => data.targets.includes(item)).length;
+
+        data.left.forEach((text, index) => {
+            createBaggage(text, emojis[index], leftPositions[index].x, leftPositions[index].y, container, index);
+        });
+
+        data.right.forEach((text, index) => {
+            createBaggage(text, emojis[index], rightPositions[index].x, rightPositions[index].y, container, index + 10);
+        });
+    }
+
+    function createBaggage(text, emoji, xPercent, yPercent, container, colorIndex) {
+        const div = document.createElement('div');
+        div.className = 'baggage';
+        
+        // Оранжевый чемодан (индекс 2) сдвинут влево ровно на 10px
+        let leftStyle = xPercent + '%';
+        if (colorIndex === 2) {
+            leftStyle = `calc(${xPercent}% - 10px)`;
+        }
+        
+        div.style.left = leftStyle;
+        div.style.top = yPercent + '%';
+
+        const colorFilter = baggageColorFilters[colorIndex % baggageColorFilters.length];
+        div.style.filter = `drop-shadow(2px 4px 6px rgba(0,0,0,0.3)) ${colorFilter}`;
+
+        div.innerHTML = `${emoji}<span class="baggage-text">${text}</span>`;
+        div.dataset.text = text;
+        div.dataset.initialLeft = leftStyle;
+        div.dataset.initialTop = yPercent + '%';
+        div.dataset.xPercent = xPercent; // Сохраняем чистый процент для корректной работы drag & drop
+
+        div.addEventListener('pointerdown', handlePointerDown);
+        container.appendChild(div);
+    }
+
+    function handlePointerDown(e) {
+        e.preventDefault();
+        initAudio();
+
+        isDragging = true;
+        draggedElement = e.currentTarget;
+        draggedElement.setPointerCapture(e.pointerId);
+
+        startX = e.clientX;
+        startY = e.clientY;
+        
+        // Используем сохранённый чистый процент, чтобы избежать ошибок парсинга calc()
+        initialLeft = parseFloat(draggedElement.dataset.xPercent);
+        initialTop = parseFloat(draggedElement.dataset.initialTop);
+
+        draggedElement.style.zIndex = 1000;
+        draggedElement.style.transition = 'none';
+
+        draggedElement.addEventListener('pointermove', handlePointerMove);
+        draggedElement.addEventListener('pointerup', handlePointerUp);
+        draggedElement.addEventListener('pointercancel', handlePointerUp);
+    }
+
+    function handlePointerMove(e) {
+        if (!isDragging || !draggedElement) return;
+        e.preventDefault();
+
+        const container = document.getElementById('airport-area');
+        const rect = container.getBoundingClientRect();
+        
+        const dx = ((e.clientX - startX) / rect.width) * 100;
+        const dy = ((e.clientY - startY) / rect.height) * 100;
+        
+        draggedElement.style.left = (initialLeft + dx) + '%';
+        draggedElement.style.top = (initialTop + dy) + '%';
+    }
+
+    function handlePointerUp(e) {
+        if (!isDragging || !draggedElement) return;
+
+        isDragging = false;
+        draggedElement.releasePointerCapture(e.pointerId);
+        draggedElement.removeEventListener('pointermove', handlePointerMove);
+        draggedElement.removeEventListener('pointerup', handlePointerUp);
+        draggedElement.removeEventListener('pointercancel', handlePointerUp);
+
+        checkDrop(draggedElement);
+    }
+
+    function checkDrop(element) {
+        const dropZone = document.getElementById('drop-zone');
+        const elemRect = element.getBoundingClientRect();
+        const dropRect = dropZone.getBoundingClientRect();
+
+        const overlap = !(elemRect.right < dropRect.left ||
+            elemRect.left > dropRect.right ||
+            elemRect.bottom < dropRect.top ||
+            elemRect.top > dropRect.bottom);
+
+        if (overlap) {
+            const text = element.dataset.text;
+            const targets = pagesData[currentPage].targets;
+
+            if (targets.includes(text)) {
+                playWinSound();
+                
+                element.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+                element.style.opacity = '0';
+                element.style.transform = 'scale(0.3)';
+                
+                collectedTargetsCount++;
+
+                setTimeout(() => {
+                    element.style.display = 'none';
+                    if (collectedTargetsCount === totalTargetsOnPage) {
+                        document.getElementById('btn-collected').style.display = 'block';
+                    }
+                }, 500);
+            } else {
+                pageHasError = true;
+                showError("Ошибка!");
+                returnToStart(element);
+            }
+        } else {
+            returnToStart(element);
+        }
+    }
+
+    function showError(msg) {
+        const err = document.getElementById('error-message');
+        err.textContent = msg || "Ошибка. Попробуй еще раз!";
+        err.style.display = 'block';
+        setTimeout(() => {
+            err.style.display = 'none';
+        }, 2000);
+    }
+
+    function returnToStart(element) {
+        element.style.transition = 'all 0.3s ease';
+        element.style.left = element.dataset.initialLeft;
+        element.style.top = element.dataset.initialTop;
+        element.style.transform = 'scale(1)';
+        element.style.zIndex = 70;
+    }
+
+    document.getElementById('btn-collected').addEventListener('click', () => {
+        document.getElementById('btn-collected').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'block';
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+        const container = document.getElementById('baggage-container');
+        const visibleBaggage = Array.from(container.children).filter(el => el.style.display !== 'none');
+        const targets = pagesData[currentPage].targets;
+        
+        const remainingTargets = visibleBaggage.some(el => targets.includes(el.dataset.text));
+
+        if (remainingTargets) {
+            showError("Багаж собран не весь!");
+            pageHasError = true;
+            return;
+        }
+
+        if (pageHasError) {
+            totalErrors++;
+        }
+        currentPage++;
+        loadPage(currentPage);
+    });
+
+    function showFinalPage() {
+        document.getElementById('passenger-blue').style.display = 'none';
+        document.getElementById('passenger-green').style.display = 'none';
+
+        document.getElementById('board-default').style.display = 'none';
+        document.getElementById('board-final').style.display = 'block';
+
+        document.getElementById('page-label').textContent = 'Страница 10';
+        document.getElementById('target-display').textContent = '';
+        document.getElementById('baggage-container').innerHTML = '';
+        document.getElementById('btn-collected').style.display = 'none';
+        document.getElementById('btn-next').style.display = 'none';
+        document.getElementById('error-message').style.display = 'none';
+
+        document.getElementById('final-left').style.display = 'flex';
+        document.getElementById('final-right').style.display = 'flex';
+
+        generateAlphabet();
+        
+        document.getElementById('result-display').innerHTML = 
+            `Система обработки багажа<br>допущено ошибок – ${totalErrors}`;
+
+        const poemEl = document.getElementById('poem-display');
+        if (totalErrors === 0) {
+            poemEl.innerHTML = `
+                <span class="poem-line red">Ты сегодня — звезда чтения!</span>
+                <span class="poem-line">Всё читали, не сдавались,</span>
+                <span class="poem-line">Со всеми буквами справлялись.</span>
+                <span class="poem-line">Ни одной ошибки тут —</span>
+                <span class="poem-line">Это просто отличный труд!</span>
+            `;
+        } else {
+            poemEl.innerHTML = `
+                <span class="poem-line red">Буквы – шалуньи сегодня играли в прятки.</span>
+                <span class="poem-line red">И вот пожелание от них:</span>
+                <span class="poem-line">&nbsp;</span>
+                <span class="poem-line">Хотим тебе мы пожелать</span>
+                <span class="poem-line">Всегда старательно учиться,</span>
+                <span class="poem-line">Всегда с охотою трудиться</span>
+                <span class="poem-line">И буковки не забывать!</span>
+            `;
+        }
+
+        createHearts();
+    }
+
+    document.getElementById('clock').addEventListener('click', function(e) {
+        e.stopPropagation();
+        const clockEl = document.getElementById('clock');
+        const prompt = document.getElementById('clock-prompt');
+        
+        if (!clockEl.classList.contains('stopped')) {
+            clockEl.classList.add('stopped');
+            prompt.style.opacity = '1';
+        } else {
+            clockEl.classList.remove('stopped');
+            prompt.style.opacity = '0';
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (currentPage === 9) createHearts();
+    });
+
+    loadPage(0);
+</script>
+
+</body>
+</html>
